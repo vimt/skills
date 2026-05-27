@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>示例：事件驱动订单服务 — 技术设计</title>
+  <style>
+    :root {
+      --bg: #f6f8fb; --paper: #ffffff; --paper-soft: #fbfcff;
+      --ink: #1f2937; --muted: #667085;
+      --line: #d7dde8; --soft-line: #e8edf5;
+      --blue: #2563eb; --blue-soft: #eaf1ff;
+      --green: #0f8a5f; --green-soft: #e8f7ef;
+      --amber: #b7791f; --amber-soft: #fff4df;
+      --red: #c2413a; --red-soft: #fff0ee;
+      --purple: #6d5bd0; --purple-soft: #f0edff;
+      --shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    html { max-width: 100%; overflow-x: hidden; }
+    body { margin: 0; background: linear-gradient(180deg, #eef5ff 0, #f6f8fb 260px, #f6f8fb 100%); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.58; }
+    a { color: var(--blue); text-decoration: none; }
+    .page { max-width: 1320px; margin: 0 auto; padding: 28px 24px 72px; }
+    .hero { padding: 30px 32px; border: 1px solid #d9e5f7; border-top: 5px solid var(--blue); border-radius: 12px; background: rgba(255, 255, 255, 0.92); box-shadow: var(--shadow); }
+    .kicker { color: var(--blue); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { margin: 8px 0 8px; font-size: 32px; line-height: 1.2; max-width: 920px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 15px; max-width: 920px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; color: #475467; font-size: 13px; }
+    .pill { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+    section { margin-top: 24px; padding: 28px; border: 1px solid var(--soft-line); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); }
+    .slide-label { color: var(--blue); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+    .slide-title { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 22px; line-height: 1.3; }
+    .slide-title::before { content: ""; flex: 0 0 auto; width: 7px; height: 24px; border-radius: 6px; background: linear-gradient(180deg, var(--blue), #74a5ff); }
+    .slide-desc { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 0 0 18px; }
+    h3 { margin: 18px 0 10px; font-size: 17px; }
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0 0; padding-left: 20px; }
+    li + li { margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .summary-item { padding: 18px 20px; text-align: center; border: 1px solid var(--soft-line); border-radius: 10px; background: var(--paper-soft); }
+    .summary-item .num { font-size: 24px; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+    .summary-item .label { font-size: 13px; color: #344054; line-height: 1.55; }
+    .box { padding: 14px; border: 1px solid var(--soft-line); border-radius: var(--radius); background: var(--paper-soft); }
+    .box.blue { background: var(--blue-soft); border-color: #c8d9ff; }
+    .box.green { background: var(--green-soft); border-color: #bce7d1; }
+    .box.amber { background: var(--amber-soft); border-color: #f2d79e; }
+    .box.purple { background: var(--purple-soft); border-color: #d8d0ff; }
+    .box-title { margin-bottom: 6px; font-weight: 700; }
+    .note { margin-top: 20px; padding: 14px 18px; border-left: 4px solid var(--blue); border-radius: 0 var(--radius) var(--radius) 0; background: #f5f8ff; color: #344054; font-size: 14px; line-height: 1.7; }
+    .note.warn { border-left-color: var(--amber); background: #fff9ec; }
+    .note.ok { border-left-color: var(--green); background: #f0fbf5; }
+    .note b { color: var(--ink); }
+    table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--soft-line); }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--soft-line); vertical-align: top; text-align: left; line-height: 1.6; }
+    th { background: #f1f5fb; color: #344054; font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+    tr.hl td { background: #fafaf6; }
+    code { padding: 1px 4px; border-radius: 4px; background: #eef2f7; color: #27364a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.92em; }
+    pre { margin: 12px 0 0; padding: 14px; overflow: auto; max-height: 460px; border: 1px solid #d8e0ed; border-radius: var(--radius); background: #101828; color: #e7edf7; font-size: 12.5px; line-height: 1.55; }
+    pre code { padding: 0; background: transparent; color: inherit; }
+    .diagram { margin-top: 14px; padding: 16px; overflow-x: auto; border: 1px solid var(--soft-line); border-radius: var(--radius); background: linear-gradient(180deg, #fbfdff, #ffffff); }
+    .mermaid { display: flex; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+    .step-flow { display: flex; flex-direction: column; gap: 0; padding: 0 4px; }
+    .step-item { display: flex; align-items: flex-start; gap: 14px; padding: 8px 0; }
+    .step-num { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--blue); background: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--blue); flex-shrink: 0; margin-top: 1px; }
+    .step-num.filled { background: var(--blue); color: #fff; }
+    .step-text { font-size: 13px; color: #344054; line-height: 1.7; }
+    .step-text b { color: var(--ink); }
+    .step-connector { width: 1.5px; height: 8px; background: #c8d9ff; margin-left: 11px; }
+    .layer { border: 1.5px dashed #c8d9ff; border-radius: 12px; padding: 22px 28px 26px; display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: start; margin-bottom: 0; min-height: 100px; background: var(--paper-soft); }
+    .layer.emphasized { background: #f5f8ff; border-color: #9bbcff; }
+    .layer-header { padding-top: 4px; }
+    .layer-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 6px; line-height: 1.4; }
+    .layer-desc { font-size: 12px; color: var(--muted); line-height: 1.7; }
+    .layer-body { display: flex; align-items: flex-start; justify-content: flex-start; gap: 40px; flex-wrap: wrap; padding-top: 4px; }
+    .node { background: #fff; border: 1.5px solid var(--soft-line); border-radius: 6px; padding: 12px 20px; font-size: 13px; font-weight: 500; color: var(--ink); text-align: center; min-width: 120px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-shadow: 0 1px 2px rgba(31, 41, 55, 0.03); }
+    .node.emphasized { border-color: var(--blue); border-width: 2px; }
+    .node.with-list { flex-direction: column; align-items: stretch; padding: 12px 18px 14px; min-width: 140px; white-space: normal; }
+    .node.with-list .node-title { font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 8px; color: var(--ink); }
+    .node.with-list .node-list { font-size: 11px; color: #5d6b82; line-height: 1.7; text-align: left; padding-left: 14px; }
+    .node-group { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .node-children { display: flex; flex-direction: row; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 340px; }
+    .cmd-pill { display: inline-flex; align-items: center; background: #eef2f7; border-radius: 6px; padding: 4px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; color: #475467; white-space: nowrap; }
+    .layer-divider { height: 28px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0; }
+    .layer-divider .shaft { width: 1.5px; height: 22px; background: var(--blue); }
+    .layer-divider .head { width: 0; height: 0; border: 4px solid transparent; border-top-color: var(--blue); margin-top: -1px; }
+    hr.sep { border: none; border-top: 1px solid var(--soft-line); margin: 36px auto; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .summary-grid { grid-template-columns: 1fr; }
+      section { padding: 18px; }
+      h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+
+    <header class="hero">
+      <div class="kicker">EVENT-DRIVEN ORDER SERVICE · TECH DESIGN</div>
+      <h1>事件驱动订单服务</h1>
+      <p class="subtitle">
+        基于 Kafka 的订单聚合根 — CQRS 读写分离 + 事件溯源 + Saga 跨服务事务。
+      </p>
+      <div class="meta">
+        <span class="pill">版本：v1</span>
+        <span class="pill">更新日期：2026-05-20</span>
+        <span class="pill">作者：示例</span>
+      </div>
+    </header>
+
+    <!-- SLIDE 1: 整体架构 (layer + node) -->
+    <section>
+      <div class="slide-label">Slide 1</div>
+      <h2 class="slide-title">整体架构</h2>
+      <p class="slide-desc">三层结构：接入 → 业务 → 存储。事件总线贯穿全栈。</p>
+
+      <div class="layer">
+        <div class="layer-header">
+          <div class="layer-title">接入层</div>
+          <div class="layer-desc">对外 API 与流量整形</div>
+        </div>
+        <div class="layer-body">
+          <div class="node-group">
+            <div class="node emphasized">API Gateway</div>
+            <div class="node-children">
+              <div class="cmd-pill">限流</div>
+              <div class="cmd-pill">鉴权</div>
+            </div>
+          </div>
+          <div class="node-group">
+            <div class="node">BFF</div>
+            <div class="node-children">
+              <div class="cmd-pill">聚合</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer-divider"><div class="shaft"></div><div class="head"></div></div>
+
+      <div class="layer emphasized">
+        <div class="layer-header">
+          <div class="layer-title">业务层</div>
+          <div class="layer-desc">命令端写入聚合根，查询端读投影</div>
+        </div>
+        <div class="layer-body">
+          <div class="node-group">
+            <div class="node emphasized">Order Command</div>
+            <div class="node-children">
+              <div class="cmd-pill">CreateOrder</div>
+              <div class="cmd-pill">CancelOrder</div>
+            </div>
+          </div>
+          <div class="node-group">
+            <div class="node emphasized">Order Query</div>
+            <div class="node-children">
+              <div class="cmd-pill">GetOrder</div>
+              <div class="cmd-pill">ListOrders</div>
+            </div>
+          </div>
+          <div class="node-group">
+            <div class="node">Saga Coordinator</div>
+            <div class="node-children">
+              <div class="cmd-pill">跨服务事务</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="layer-divider"><div class="shaft"></div><div class="head"></div></div>
+
+      <div class="layer">
+        <div class="layer-header">
+          <div class="layer-title">存储层</div>
+          <div class="layer-desc">事件追加 + 投影读模型</div>
+        </div>
+        <div class="layer-body">
+          <div class="node with-list">
+            <div class="node-title">Event Store</div>
+            <div class="node-list">PostgreSQL<br/>append-only<br/>聚合根快照</div>
+          </div>
+          <div class="node with-list">
+            <div class="node-title">Read Model</div>
+            <div class="node-list">Elasticsearch<br/>列表 / 搜索<br/>异步消费投影</div>
+          </div>
+          <div class="node with-list">
+            <div class="node-title">Event Bus</div>
+            <div class="node-list">Kafka<br/>order-events<br/>多消费者订阅</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        <b>核心约束：</b>命令端只写 Event Store；读模型由独立 consumer 投影更新。读写完全解耦，写路径可保证强一致，读路径接受最终一致。
+      </div>
+    </section>
+
+    <hr class="sep" />
+
+    <!-- SLIDE 2: 关键流程 (sequenceDiagram + step-flow) -->
+    <section>
+      <div class="slide-label">Slide 2</div>
+      <h2 class="slide-title">下单流程时序</h2>
+      <p class="slide-desc">用户下单 → 库存预占 → 支付 → 订单确认。任意一步失败由 Saga 触发补偿。</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+sequenceDiagram
+    participant U as User
+    participant API as API Gateway
+    participant OC as Order Command
+    participant ES as Event Store
+    participant K as Kafka
+    participant INV as Inventory
+    participant PAY as Payment
+
+    U->>API: POST /orders
+    API->>OC: CreateOrder
+    OC->>ES: append OrderCreated
+    ES-->>OC: ok
+    OC->>K: publish OrderCreated
+    OC-->>API: 202 Accepted
+    K-->>INV: OrderCreated
+    INV->>INV: 预占库存
+    INV-->>K: InventoryReserved
+    K-->>PAY: InventoryReserved
+    PAY->>PAY: 发起支付
+    PAY-->>K: PaymentSucceeded
+    K-->>OC: PaymentSucceeded
+    OC->>ES: append OrderConfirmed
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 18px;">
+        <div>
+          <h3>正常路径</h3>
+          <div class="step-flow">
+            <div class="step-item">
+              <div class="step-num filled">1</div>
+              <div class="step-text"><b>下单</b> — 写 <code>OrderCreated</code> 事件，返回 202</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item">
+              <div class="step-num filled">2</div>
+              <div class="step-text"><b>库存预占</b> — Inventory 消费事件，扣减库存</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item">
+              <div class="step-num filled">3</div>
+              <div class="step-text"><b>支付</b> — Payment 服务调用第三方</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item">
+              <div class="step-num filled">4</div>
+              <div class="step-text"><b>确认</b> — 写 <code>OrderConfirmed</code></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h3>失败补偿</h3>
+          <div class="step-flow">
+            <div class="step-item">
+              <div class="step-num">1</div>
+              <div class="step-text"><b>库存不足</b> — 发 <code>InventoryRejected</code></div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item">
+              <div class="step-num">2</div>
+              <div class="step-text"><b>支付失败</b> — 发 <code>PaymentFailed</code>，触发库存释放</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step-item">
+              <div class="step-num">3</div>
+              <div class="step-text"><b>Saga 补偿</b> — 写 <code>OrderCancelled</code>，回滚已占资源</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="sep" />
+
+    <!-- SLIDE 3: 数据模型 + 配置 (grid-2 box + table + code) -->
+    <section>
+      <div class="slide-label">Slide 3</div>
+      <h2 class="slide-title">事件 Schema 与配置</h2>
+      <p class="slide-desc">所有事件统一 envelope，业务字段放 <code>payload</code>。Topic 按聚合根分区。</p>
+
+      <div class="grid-2">
+        <div class="box blue">
+          <div class="box-title">事件 envelope</div>
+          <p style="font-size: 13px;">所有事件共享同一外层结构，便于路由、审计、回放。</p>
+          <pre style="margin-top: 8px; max-height: none;"><code>{
+  "event_id": "evt_xxx",
+  "event_type": "OrderCreated",
+  "aggregate_id": "order_123",
+  "aggregate_version": 1,
+  "timestamp": "2026-05-20T10:00:00Z",
+  "payload": { ... }
+}</code></pre>
+        </div>
+        <div class="box amber">
+          <div class="box-title">分区策略（注意）</div>
+          <p style="font-size: 13px;">
+            Topic 按 <code>aggregate_id</code> 哈希分区，**同一订单的事件必须落在同一分区**，否则消费乱序会破坏聚合根状态。
+          </p>
+          <p style="font-size: 13px;">
+            扩容时分区数只能增不能减；下游 consumer group 自动 rebalance。
+          </p>
+        </div>
+      </div>
+
+      <h3 style="margin-top: 22px;">Topic 设计</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Topic</th>
+            <th>分区数</th>
+            <th>保留策略</th>
+            <th>消费者</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="hl">
+            <td><code>order-events</code></td>
+            <td>32</td>
+            <td>永久（compacted）</td>
+            <td>Inventory / Payment / Read Model</td>
+          </tr>
+          <tr>
+            <td><code>inventory-events</code></td>
+            <td>16</td>
+            <td>7 天</td>
+            <td>Order Saga</td>
+          </tr>
+          <tr>
+            <td><code>payment-events</code></td>
+            <td>16</td>
+            <td>30 天（合规）</td>
+            <td>Order Saga / 对账</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <hr class="sep" />
+
+    <!-- SLIDE 4: 状态机 (stateDiagram + note) -->
+    <section>
+      <div class="slide-label">Slide 4</div>
+      <h2 class="slide-title">订单状态机</h2>
+      <p class="slide-desc">5 个核心状态。状态转移由事件驱动，不允许直接写状态。</p>
+
+      <div class="diagram">
+        <div class="mermaid">
+stateDiagram-v2
+    [*] --> Pending : OrderCreated
+    Pending --> Reserved : InventoryReserved
+    Pending --> Cancelled : InventoryRejected
+    Reserved --> Confirmed : PaymentSucceeded
+    Reserved --> Cancelled : PaymentFailed
+    Confirmed --> Completed : ShipmentDelivered
+    Confirmed --> Refunding : RefundRequested
+    Refunding --> Completed : RefundCompleted
+    Cancelled --> [*]
+    Completed --> [*]
+        </div>
+      </div>
+
+      <div class="note warn">
+        <b>注意：</b>状态只能通过事件转移，**禁止任何同步 API 直接修改 <code>order.status</code> 字段**。
+        这是 CQRS 的核心约束——读模型的 status 是事件投影的结果，不是单独维护的字段。
+      </div>
+    </section>
+
+    <hr class="sep" />
+
+    <!-- SLIDE 5: 6 个核心原则 (summary-grid) -->
+    <section>
+      <div class="slide-label">Slide 5</div>
+      <h2 class="slide-title">设计原则总结</h2>
+      <p class="slide-desc">六条原则，违反任何一条都需要团队评审。</p>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="num">01</div>
+          <div class="label"><b>事件不可变</b><br/>Event Store 只 append，不修改不删除</div>
+        </div>
+        <div class="summary-item">
+          <div class="num">02</div>
+          <div class="label"><b>读写分离</b><br/>命令端写事件，查询端读投影，互不依赖</div>
+        </div>
+        <div class="summary-item">
+          <div class="num">03</div>
+          <div class="label"><b>同分区有序</b><br/>同一 aggregate 的事件保证顺序</div>
+        </div>
+        <div class="summary-item">
+          <div class="num">04</div>
+          <div class="label"><b>Saga 补偿</b><br/>跨服务事务用补偿不用分布式锁</div>
+        </div>
+        <div class="summary-item">
+          <div class="num">05</div>
+          <div class="label"><b>幂等消费</b><br/>所有消费者必须按 event_id 去重</div>
+        </div>
+        <div class="summary-item">
+          <div class="num">06</div>
+          <div class="label"><b>可重放</b><br/>从任意时间点重放事件可重建状态</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default',
+      themeVariables: {
+        fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+        primaryColor: '#eaf1ff',
+        primaryBorderColor: '#9bbcff',
+        primaryTextColor: '#1f2937',
+        lineColor: '#475467',
+        secondaryColor: '#fff8d8',
+        tertiaryColor: '#f0edff'
+      },
+      flowchart: { curve: 'basis', htmlLabels: true },
+      sequence: { actorMargin: 60, messageFontSize: 13 }
+    });
+  </script>
+</body>
+</html>

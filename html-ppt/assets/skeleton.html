@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{TITLE}}</title>
+  <style>
+    /* ============================================================
+       设计 Token —— 改主题色改这里就够了
+       ============================================================ */
+    :root {
+      --bg: #f6f8fb;
+      --paper: #ffffff;
+      --paper-soft: #fbfcff;
+      --ink: #1f2937;
+      --muted: #667085;
+      --line: #d7dde8;
+      --soft-line: #e8edf5;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --green: #0f8a5f;
+      --green-soft: #e8f7ef;
+      --amber: #b7791f;
+      --amber-soft: #fff4df;
+      --red: #c2413a;
+      --red-soft: #fff0ee;
+      --purple: #6d5bd0;
+      --purple-soft: #f0edff;
+      --shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+      --radius: 8px;
+    }
+
+    /* ============================================================
+       全局
+       ============================================================ */
+    * { box-sizing: border-box; }
+    html { max-width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      background: linear-gradient(180deg, #eef5ff 0, #f6f8fb 260px, #f6f8fb 100%);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.58;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    .page { max-width: 1320px; margin: 0 auto; padding: 28px 24px 72px; }
+
+    /* ============================================================
+       Hero —— 标题区
+       ============================================================ */
+    .hero {
+      padding: 30px 32px;
+      border: 1px solid #d9e5f7;
+      border-top: 5px solid var(--blue);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+    }
+    .kicker { color: var(--blue); font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    h1 { margin: 8px 0 8px; font-size: 32px; line-height: 1.2; max-width: 920px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 15px; max-width: 920px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; color: #475467; font-size: 13px; }
+    .pill { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+
+    /* ============================================================
+       Slide section —— 每张幻灯片是一个 section
+       ============================================================ */
+    section { margin-top: 24px; padding: 28px; border: 1px solid var(--soft-line); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); }
+    .slide-label { color: var(--blue); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; }
+    .slide-title { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 22px; line-height: 1.3; }
+    .slide-title::before { content: ""; flex: 0 0 auto; width: 7px; height: 24px; border-radius: 6px; background: linear-gradient(180deg, var(--blue), #74a5ff); }
+    .slide-desc { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 0 0 18px; }
+    h3 { margin: 18px 0 10px; font-size: 17px; }
+    p { margin: 8px 0; }
+    ul, ol { margin: 8px 0 0; padding-left: 20px; }
+    li + li { margin-top: 4px; }
+
+    /* ============================================================
+       Grid 布局
+       ============================================================ */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .summary-item { padding: 18px 20px; text-align: center; border: 1px solid var(--soft-line); border-radius: 10px; background: var(--paper-soft); }
+    .summary-item .num { font-size: 24px; font-weight: 800; color: var(--blue); margin-bottom: 6px; }
+    .summary-item .label { font-size: 13px; color: #344054; line-height: 1.55; }
+
+    /* ============================================================
+       Box / Note —— 信息卡 + 强调
+       ============================================================ */
+    .box { padding: 14px; border: 1px solid var(--soft-line); border-radius: var(--radius); background: var(--paper-soft); }
+    .box.blue { background: var(--blue-soft); border-color: #c8d9ff; }
+    .box.green { background: var(--green-soft); border-color: #bce7d1; }
+    .box.amber { background: var(--amber-soft); border-color: #f2d79e; }
+    .box.purple { background: var(--purple-soft); border-color: #d8d0ff; }
+    .box-title { margin-bottom: 6px; font-weight: 700; }
+
+    .note { margin-top: 20px; padding: 14px 18px; border-left: 4px solid var(--blue); border-radius: 0 var(--radius) var(--radius) 0; background: #f5f8ff; color: #344054; font-size: 14px; line-height: 1.7; }
+    .note.warn { border-left-color: var(--amber); background: #fff9ec; }
+    .note.ok { border-left-color: var(--green); background: #f0fbf5; }
+    .note b { color: var(--ink); }
+
+    /* ============================================================
+       Table
+       ============================================================ */
+    table { width: 100%; margin-top: 12px; border-collapse: collapse; font-size: 13px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--soft-line); }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--soft-line); vertical-align: top; text-align: left; line-height: 1.6; }
+    th { background: #f1f5fb; color: #344054; font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+    tr.hl td { background: #fafaf6; }
+
+    /* ============================================================
+       Code
+       ============================================================ */
+    code { padding: 1px 4px; border-radius: 4px; background: #eef2f7; color: #27364a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.92em; }
+    pre { margin: 12px 0 0; padding: 14px; overflow: auto; max-height: 460px; border: 1px solid #d8e0ed; border-radius: var(--radius); background: #101828; color: #e7edf7; font-size: 12.5px; line-height: 1.55; }
+    pre code { padding: 0; background: transparent; color: inherit; }
+
+    /* ============================================================
+       Diagram / Mermaid 容器
+       ============================================================ */
+    .diagram { margin-top: 14px; padding: 16px; overflow-x: auto; border: 1px solid var(--soft-line); border-radius: var(--radius); background: linear-gradient(180deg, #fbfdff, #ffffff); }
+    .mermaid { display: flex; justify-content: center; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; }
+
+    /* ============================================================
+       Step flow —— 编号步骤竖向流
+       ============================================================ */
+    .step-flow { display: flex; flex-direction: column; gap: 0; padding: 0 4px; }
+    .step-item { display: flex; align-items: flex-start; gap: 14px; padding: 8px 0; }
+    .step-num { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--blue); background: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--blue); flex-shrink: 0; margin-top: 1px; }
+    .step-num.filled { background: var(--blue); color: #fff; }
+    .step-text { font-size: 13px; color: #344054; line-height: 1.7; }
+    .step-text b { color: var(--ink); }
+    .step-connector { width: 1.5px; height: 8px; background: #c8d9ff; margin-left: 11px; }
+
+    /* ============================================================
+       Layer —— 横向架构条带（适合画分层架构）
+       ============================================================ */
+    .layer { border: 1.5px dashed #c8d9ff; border-radius: 12px; padding: 22px 28px 26px; display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: start; margin-bottom: 0; min-height: 100px; background: var(--paper-soft); }
+    .layer.emphasized { background: #f5f8ff; border-color: #9bbcff; }
+    .layer-header { padding-top: 4px; }
+    .layer-title { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 6px; line-height: 1.4; }
+    .layer-desc { font-size: 12px; color: var(--muted); line-height: 1.7; }
+    .layer-body { display: flex; align-items: flex-start; justify-content: flex-start; gap: 40px; flex-wrap: wrap; padding-top: 4px; }
+    .node { background: #fff; border: 1.5px solid var(--soft-line); border-radius: 6px; padding: 12px 20px; font-size: 13px; font-weight: 500; color: var(--ink); text-align: center; min-width: 120px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; box-shadow: 0 1px 2px rgba(31, 41, 55, 0.03); }
+    .node.emphasized { border-color: var(--blue); border-width: 2px; }
+    .node.with-list { flex-direction: column; align-items: stretch; padding: 12px 18px 14px; min-width: 140px; white-space: normal; }
+    .node.with-list .node-title { font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 8px; color: var(--ink); }
+    .node.with-list .node-list { font-size: 11px; color: #5d6b82; line-height: 1.7; text-align: left; padding-left: 14px; }
+    .node-group { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .node-children { display: flex; flex-direction: row; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 340px; }
+    .cmd-pill { display: inline-flex; align-items: center; background: #eef2f7; border-radius: 6px; padding: 4px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; color: #475467; white-space: nowrap; }
+    .layer-divider { height: 28px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin: 0; }
+    .layer-divider .shaft { width: 1.5px; height: 22px; background: var(--blue); }
+    .layer-divider .head { width: 0; height: 0; border: 4px solid transparent; border-top-color: var(--blue); margin-top: -1px; }
+
+    /* ============================================================
+       Slide nav —— 右上角悬浮导航（JS 自动构建，可折叠 + 当前高亮）
+       ============================================================ */
+    .slide-nav { position: fixed; right: 16px; top: 24px; z-index: 1000; background: rgba(255, 255, 255, 0.96); border: 1px solid var(--soft-line); border-radius: 10px; padding: 10px 12px; box-shadow: var(--shadow); max-width: 250px; font-size: 12px; backdrop-filter: blur(6px); }
+    .slide-nav-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; cursor: pointer; user-select: none; }
+    .slide-nav-header .label { font-weight: 700; font-size: 10px; color: var(--blue); text-transform: uppercase; letter-spacing: 0.1em; }
+    .slide-nav-header .toggle { font-size: 11px; color: var(--muted); }
+    .slide-nav.collapsed { padding: 8px 12px; }
+    .slide-nav.collapsed .slide-nav-list { display: none; }
+    .slide-nav.collapsed .slide-nav-header { margin-bottom: 0; }
+    .slide-nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 70vh; overflow-y: auto; }
+    .slide-nav-list a { display: flex; align-items: baseline; gap: 6px; padding: 5px 8px; border-radius: 5px; color: #475467; line-height: 1.35; text-decoration: none; border-left: 3px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+    .slide-nav-list a:hover { background: var(--blue-soft); color: var(--blue); }
+    .slide-nav-list a.active { background: var(--blue-soft); color: var(--blue); border-left-color: var(--blue); font-weight: 600; }
+    .slide-nav-list .num { flex: 0 0 18px; font-weight: 700; color: var(--blue); font-size: 11px; }
+    .slide-nav-list .title { flex: 1; font-size: 12px; }
+    @media print { .slide-nav { display: none; } }
+
+    /* ============================================================
+       分隔线 / 响应式
+       ============================================================ */
+    hr.sep { border: none; border-top: 1px solid var(--soft-line); margin: 36px auto; }
+
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .summary-grid { grid-template-columns: 1fr; }
+      section { padding: 18px; }
+      h1 { font-size: 26px; }
+      .slide-nav { right: 8px; top: 8px; max-width: 180px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ────────── 悬浮导航（JS 自动填充，无需手动维护）────────── -->
+  <nav class="slide-nav" id="slideNav">
+    <div class="slide-nav-header" onclick="document.getElementById('slideNav').classList.toggle('collapsed')">
+      <span class="label">导航</span>
+      <span class="toggle">收起 ▾</span>
+    </div>
+    <ul class="slide-nav-list"></ul>
+  </nav>
+
+  <main class="page">
+
+    <!-- ────────── HERO ────────── -->
+    <header class="hero">
+      <div class="kicker">{{KICKER}}</div>
+      <h1>{{TITLE}}</h1>
+      <p class="subtitle">{{SUBTITLE}}</p>
+      <div class="meta">
+        <span class="pill">版本：v1</span>
+        <span class="pill">更新日期：{{DATE}}</span>
+      </div>
+    </header>
+
+    <!-- ────────── SLIDES ──────────
+         每张 slide 是一个 <section>，相邻 slide 之间放 <hr class="sep" /> 分隔。
+         section 的标准结构：
+           <div class="slide-label">Slide N</div>
+           <h2 class="slide-title">标题</h2>
+           <p class="slide-desc">一句话说明（可省）</p>
+           <主体内容>
+    ────────── -->
+
+    {{SLIDES}}
+
+  </main>
+
+  <!-- ────────── Mermaid 初始化（主题已和整体设计对齐） ────────── -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default',
+      themeVariables: {
+        fontFamily: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif',
+        primaryColor: '#eaf1ff',
+        primaryBorderColor: '#9bbcff',
+        primaryTextColor: '#1f2937',
+        lineColor: '#475467',
+        secondaryColor: '#fff8d8',
+        tertiaryColor: '#f0edff'
+      },
+      flowchart: { curve: 'basis', htmlLabels: true },
+      sequence: { actorMargin: 60, messageFontSize: 13 }
+    });
+  </script>
+
+  <!-- ────────── 悬浮导航构建（自动扫描 section，无需手动同步）──────────
+       约定：
+       - 自动给 main > section 加 id="slide-N"（N 从 1 起；section 已有 id 则尊重）
+       - nav 项的标题取 section[data-nav-title]，否则取 .slide-title 文本切 "——" 前半段
+       - IntersectionObserver 监听可见 section，高亮当前 nav 项
+  ────────── -->
+  <script>
+    (function() {
+      const sections = document.querySelectorAll('main > section');
+      if (!sections.length) return;
+      sections.forEach((s, i) => { if (!s.id) s.id = 'slide-' + (i + 1); });
+
+      const nav = document.getElementById('slideNav');
+      const list = nav && nav.querySelector('.slide-nav-list');
+      if (!list) return;
+
+      sections.forEach((s, i) => {
+        const titleEl = s.querySelector('.slide-title');
+        const raw = s.dataset.navTitle
+          || (titleEl ? titleEl.textContent.trim() : ('Slide ' + (i + 1)));
+        // 用 —— / — / · 切第一段，避免 nav 过长
+        const short = raw.split(/[—·]| {2,}/, 1)[0].trim() || ('Slide ' + (i + 1));
+        const li = document.createElement('li');
+        li.innerHTML = '<a href="#' + s.id + '">'
+          + '<span class="num">' + (i + 1) + '</span>'
+          + '<span class="title">' + short + '</span></a>';
+        list.appendChild(li);
+      });
+
+      const links = nav.querySelectorAll('a');
+      const linkMap = {};
+      links.forEach(a => { linkMap[a.getAttribute('href').slice(1)] = a; });
+      function setActive(id) {
+        links.forEach(a => a.classList.remove('active'));
+        if (linkMap[id]) linkMap[id].classList.add('active');
+      }
+      const obs = new IntersectionObserver(entries => {
+        let best = null;
+        entries.forEach(e => {
+          if (e.isIntersecting && (!best || e.boundingClientRect.top < best.boundingClientRect.top)) best = e;
+        });
+        if (best) setActive(best.target.id);
+      }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+      sections.forEach(s => obs.observe(s));
+
+      const hash = location.hash.slice(1);
+      if (hash && linkMap[hash]) setActive(hash);
+    })();
+  </script>
+</body>
+</html>
